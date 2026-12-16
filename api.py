@@ -41,12 +41,13 @@ def request(method, path, query=None, body=None, workspace_id=""):
             raw = resp.read().decode() or "{}"
             return json.loads(raw)
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode(errors="replace")[:500]
+        detail = exc.read().decode(errors="replace")
         try:
             parsed = json.loads(detail)
-            detail = parsed.get("message") or parsed.get("error") or parsed.get("outcome") or detail
+            if isinstance(parsed, dict):
+                detail = parsed.get("message") or parsed.get("error") or parsed.get("outcome") or detail
         except ValueError:
             pass
-        raise PumpGTMError(exc.code, str(detail)) from None
+        raise PumpGTMError(exc.code, str(detail)[:500]) from None
     except urllib.error.URLError as exc:
         raise PumpGTMError(0, f"Could not reach PumpGTM: {exc.reason}") from None
